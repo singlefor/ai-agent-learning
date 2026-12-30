@@ -1,5 +1,8 @@
-/* 稳定布局：始终为滚动条留出空间，避免切换页面时内容左右抖动 */
+/* 稳定布局：始终为竖向滚动条预留宽度，短页/长文档切换时内容不左右抖动。
+   scrollbar-gutter 只在滚动容器上生效；根元素默认 overflow: visible 时无效，
+   所以必须同时设 overflow-y: scroll。 */
 html {
+  overflow-y: scroll;
   scrollbar-gutter: stable;
 }
 
