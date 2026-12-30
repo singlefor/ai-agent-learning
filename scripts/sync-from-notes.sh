@@ -16,6 +16,7 @@ DEST="$REPO/src/content/docs"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP"
+: >"$TMP/.titles"
 
 title_of() {
   local t
@@ -26,6 +27,7 @@ title_of() {
 emit() {
   local src="$1" dst="$2" title title_esc
   title="$(title_of "$src")"
+  printf '%s\t%s\n' "$dst" "$title" >>"$TMP/.titles"
   title_esc="$(printf '%s' "$title" | sed 's/\\/\\\\/g; s/"/\\"/g')"
   mkdir -p "$TMP/$(dirname "$dst")"
   {
@@ -38,27 +40,22 @@ emit() {
 count=0
 while IFS= read -r -d '' f; do
   rel="${f#./}"
+  case "$rel" in *.md) ;; *) continue ;; esac
+  dirn="$(dirname "$rel")"
+  [ "$dirn" = "." ] && dirn=""
+  base="$(basename "$rel")"
+  out_rel="$rel"
+  if [ "$base" = "README.md" ]; then
+    out_rel="${dirn:+$dirn/}index.md"
+  elif [ "$base" = "ROUNDS.md" ] && [ ! -f "$SRC/${dirn:+$dirn/}README.md" ]; then
+    out_rel="${dirn:+$dirn/}index.md"
+  fi
   case "$rel" in
-    ai-agent-research/*)
-      sub="${rel#ai-agent-research/}"
-      dst="$sub"
-      case "$sub" in
-        */README.md) dst="${sub%README.md}index.md" ;;
-        */ROUNDS.md)
-          if [ ! -f "$SRC/ai-agent-research/$(dirname "$sub")/README.md" ]; then
-            dst="${sub%ROUNDS.md}index.md"
-          fi
-          ;;
-      esac
-      emit "$SRC/$rel" "ai-agent-research/$dst"
-      ;;
-    *.md)
-      emit "$SRC/$rel" "notes/$rel"
-      ;;
-    *)
-      continue
-      ;;
+    ai-agent-research/*) dst="$out_rel" ;;
+    ai-radar/*) dst="$out_rel" ;;
+    *) dst="notes/$out_rel" ;;
   esac
+  emit "$SRC/$rel" "$dst"
   count=$((count + 1))
 done < <(cd "$SRC" && find . -type f -name '*.md' -print0)
 
@@ -76,19 +73,25 @@ fi
 rm -f "$TMP/.scan"
 
 # Generate src/content/docs/index.md: every page linked, grouped.
+title_for() { awk -F'\t' -v d="$1" '$1==d{print $2; exit}' "$TMP/.titles"; }
+route_of() {
+  local rel="$1"
+  case "$rel" in
+    */index.md) printf '%s' "${rel%index.md}" ;;
+    *.md) printf '%s/' "${rel%.md}" ;;
+  esac
+}
+
 {
   printf -- '---\ntitle: "AI Agent 学习笔记"\n---\n\n'
   echo "AI Agent 架构、CLI、Token 与工具优化、Skill 优化调研的长期笔记。"
   echo
   echo "## 学习笔记"
   echo
-  cd "$SRC"
   while IFS= read -r f; do
-    rel="${f#./}"
-    case "$rel" in ai-agent-research/*) continue ;; esac
-    slug="${rel%.md}"
-    echo "- [$(title_of "$SRC/$rel")]($slug/)"
-  done < <(find . -maxdepth 1 -type f -name '*.md' | sort)
+    rel="${f#$TMP/}"
+    echo "- [$(title_for "$rel")]($(route_of "$rel"))"
+  done < <(find "$TMP/notes" -type f -name '*.md' | sort)
 
   echo
   echo "## AI Agent 优化调研"
@@ -99,21 +102,28 @@ rm -f "$TMP/.scan"
     echo "### $slug"
     echo
     while IFS= read -r f; do
-      rel="${f#$TMP/ai-agent-research/$slug/}"
-      case "$rel" in index.md) page="" ;; *) page="${rel%.md}/" ;; esac
-      echo "- [$(title_of "$f")]($rel/)" | sed "s#]($rel/)#]($slug/$page)#"
-    done < <(find "$dir" -maxdepth 1 -type f -name '*.md' | sort)
-    while IFS= read -r f; do
-      rel="${f#$TMP/ai-agent-research/$slug/}"
-      echo "- [$(title_of "$f")]($slug/${rel%.md}/)"
-    done < <(find "$dir" -mindepth 2 -type f -name '*.md' | sort)
+      rel="${f#$TMP/}"
+      echo "- [$(title_for "$rel")]($(route_of "$rel"))"
+    done < <(find "$dir" -type f -name '*.md' | sort)
     echo
   done
-  cd "$REPO"
+
+  echo "## 每日独立产品雷达"
+  echo
+  if [ -f "$TMP/ai-radar/index.md" ]; then
+    echo "- [每日全网独立产品雷达（总览）]($(route_of "ai-radar/index.md"))"
+  fi
+  for f in "$TMP"/ai-radar/[0-9][0-9][0-9][0-9]-[0-9][0-9].md; do
+    [ -f "$f" ] || continue
+    rel="${f#$TMP/}"
+    echo "- [$(title_for "$rel")]($(route_of "$rel"))"
+  done
+  echo
 } >"$TMP/index.md"
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
 cp -R "$TMP/." "$DEST/"
+rm -f "$DEST/.titles"
 
 echo "synced $count notes + index.md from $SRC"
