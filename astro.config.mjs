@@ -13,11 +13,13 @@ export default defineConfig({
       },
       defaultLocale: 'root',
       customCss: ['./src/styles/custom.css'],
+      components: {
+        Head: './src/components/Head.astro',
+      },
       sidebar: [
         { label: '首页', link: '/' },
         { label: '学习笔记', items: [{ autogenerate: { directory: 'notes' } }] },
         { label: 'AI Agent 优化调研', items: [{ autogenerate: { directory: 'ai-agent-research' } }] },
-        { label: '每日独立产品雷达', items: [{ autogenerate: { directory: 'ai-radar' } }] },
       ],
       pagination: true,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },

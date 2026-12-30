@@ -52,7 +52,6 @@ while IFS= read -r -d '' f; do
   fi
   case "$rel" in
     ai-agent-research/*) dst="$out_rel" ;;
-    ai-radar/*) dst="$out_rel" ;;
     *) dst="notes/$out_rel" ;;
   esac
   emit "$SRC/$rel" "$dst"
@@ -107,18 +106,6 @@ route_of() {
     done < <(find "$dir" -type f -name '*.md' | sort)
     echo
   done
-
-  echo "## 每日独立产品雷达"
-  echo
-  if [ -f "$TMP/ai-radar/index.md" ]; then
-    echo "- [每日全网独立产品雷达（总览）]($(route_of "ai-radar/index.md"))"
-  fi
-  for f in "$TMP"/ai-radar/[0-9][0-9][0-9][0-9]-[0-9][0-9].md; do
-    [ -f "$f" ] || continue
-    rel="${f#$TMP/}"
-    echo "- [$(title_for "$rel")]($(route_of "$rel"))"
-  done
-  echo
 } >"$TMP/index.md"
 
 rm -rf "$DEST"
