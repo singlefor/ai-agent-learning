@@ -83,3 +83,8 @@ AI Agent 架构、CLI、Token 与工具优化、Skill 优化调研的长期笔�
 - [R81–R90｜Skill / 工作流 / 架构优化方案（先调研，再落地）](ai-agent-research/text-media-100rounds/rounds/R81-90.md)
 - [R91–R100｜收敛：平台答案、账号架构、30 天试点、风险与复盘](ai-agent-research/text-media-100rounds/rounds/R91-100.md)
 
+## 每日独立产品雷达
+
+- [每日全网独立产品雷达（总览）](ai-radar/README.md)
+- [2026-12 · 4 天](ai-radar/2026-12.md)
+

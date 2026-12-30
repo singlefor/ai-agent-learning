@@ -55,7 +55,7 @@ title_of() {
   cd "$TMP"
   while IFS= read -r f; do
     rel="${f#./}"
-    case "$rel" in ai-agent-research/*|index.md) continue ;; esac
+    case "$rel" in ai-agent-research/*|ai-radar/*|index.md) continue ;; esac
     echo "- [$(title_of "$rel")]($rel)"
   done < <(find . -maxdepth 1 -type f -name '*.md' | sort)
 
@@ -77,6 +77,18 @@ title_of() {
     done < <(find "$dir" -type f -name '*.md' | sort)
     echo
   done
+
+  echo "## 每日独立产品雷达"
+  echo
+  if [ -f ai-radar/README.md ]; then
+    echo "- [每日全网独立产品雷达（总览）](ai-radar/README.md)"
+  fi
+  for f in ai-radar/[0-9][0-9][0-9][0-9]-[0-9][0-9].md; do
+    [ -f "$f" ] || continue
+    n="$(grep -c '^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] 日报' "$f" || true)"
+    echo "- [$(basename "$f" .md) · $n 天]($f)"
+  done
+  echo
   cd "$REPO"
 } >"$TMP/index.md"
 
