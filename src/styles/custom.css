@@ -1,0 +1,10 @@
+/* 稳定布局：始终为滚动条留出空间，避免切换页面时内容左右抖动 */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* 左侧栏固定宽度，内容区最大宽度固定，长文档阅读体验更稳 */
+:root {
+  --sl-sidebar-width: 18rem;
+  --sl-content-width: 52rem;
+}

@@ -3,15 +3,15 @@
 AI Agent 架构、CLI、Token 与工具优化、Skill 优化调研的长期笔记站点。
 
 - 博客地址：https://singlefor.github.io/ai-agent-learning/
-- 构建：MkDocs Material（`mkdocs.yml`），GitHub Actions 自动部署到 GitHub Pages
-- 内容来源：私有笔记仓库 `agent-architecture-notes` 的 `docs/`，由 `scripts/sync-from-notes.sh` 同步到本站 `docs/`
+- 构建：Astro + Starlight（`astro.config.mjs`），GitHub Actions 自动部署到 GitHub Pages
+- 内容来源：私有笔记仓库 `agent-architecture-notes` 的 `docs/`，由 `scripts/sync-from-notes.sh` 同步到本站 `src/content/docs/`（自动加 title front matter、生成左侧菜单与首页索引）
 
 ## 本地预览
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/mkdocs serve
+npm ci
+npm run dev      # 本地开发
+npm run build    # 构建到 dist/
 ```
 
 ## 自动更新

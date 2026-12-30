@@ -1,4 +1,6 @@
-site/
+node_modules/
+dist/
+.astro/
 .venv/
 __pycache__/
 .autopush.lock/

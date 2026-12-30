@@ -1,12 +1,15 @@
 #!/bin/bash
-# Sync Markdown notes from the private notes repo into docs/ and rebuild index.md.
+# Sync Markdown notes from the private notes repo into src/content/docs/ (Starlight).
 # Source: $HOME/projects/agent-architecture-notes/docs (override: NOTES_SRC).
-# Markdown only; strips absolute home paths; blocks secret-looking strings. bash 3.2 compatible.
+# - adds Starlight front matter (title from first H1, H1 line removed)
+# - maps top-level docs to notes/, research dirs to ai-agent-research/
+# - renames README.md / ROUNDS.md to index.md and rewrites .md links to directory URLs
+# - strips absolute home paths; blocks secret-looking strings
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="${NOTES_SRC:-$HOME/projects/agent-architecture-notes/docs}"
-DEST="$REPO/docs"
+DEST="$REPO/src/content/docs"
 
 [ -d "$SRC" ] || { echo "skip: source missing: $SRC"; exit 0; }
 
@@ -14,11 +17,48 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP"
 
+title_of() {
+  local t
+  t="$(sed -n 's/^#  *//p' "$1" | head -1)"
+  [ -n "$t" ] && printf '%s' "$t" || basename "$1" .md
+}
+
+emit() {
+  local src="$1" dst="$2" title title_esc
+  title="$(title_of "$src")"
+  title_esc="$(printf '%s' "$title" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+  mkdir -p "$TMP/$(dirname "$dst")"
+  {
+    printf -- '---\ntitle: "%s"\n---\n\n' "$title_esc"
+    awk 'BEGIN{done=0} /^# /{if(!done){done=1; next}} {print}' "$src" \
+      | sed -E -e "s#${HOME}#~#g" -e 's#\]\(([^)]*)/(README|ROUNDS)\.md\)#](\1/)#g'
+  } >"$TMP/$dst"
+}
+
 count=0
 while IFS= read -r -d '' f; do
   rel="${f#./}"
-  mkdir -p "$TMP/$(dirname "$rel")"
-  sed -e "s#${HOME}#~#g" "$SRC/$rel" > "$TMP/$rel"
+  case "$rel" in
+    ai-agent-research/*)
+      sub="${rel#ai-agent-research/}"
+      dst="$sub"
+      case "$sub" in
+        */README.md) dst="${sub%README.md}index.md" ;;
+        */ROUNDS.md)
+          if [ ! -f "$SRC/ai-agent-research/$(dirname "$sub")/README.md" ]; then
+            dst="${sub%ROUNDS.md}index.md"
+          fi
+          ;;
+      esac
+      emit "$SRC/$rel" "ai-agent-research/$dst"
+      ;;
+    *.md)
+      emit "$SRC/$rel" "notes/$rel"
+      ;;
+    *)
+      continue
+      ;;
+  esac
   count=$((count + 1))
 done < <(cd "$SRC" && find . -type f -name '*.md' -print0)
 
@@ -35,60 +75,40 @@ if grep -rInE '(^|[[:space:]`"(])/(Users|home)/[A-Za-z0-9._-]+|(sk|ghp|gho|githu
 fi
 rm -f "$TMP/.scan"
 
-# Generate docs/index.md: every Markdown page linked, grouped by directory.
-title_of() {
-  # first H1 heading, fallback filename
-  local t
-  t="$(sed -n 's/^#  *//p' "$1" | head -1)"
-  [ -n "$t" ] && printf '%s' "$t" || basename "$1" .md
-}
-
+# Generate src/content/docs/index.md: every page linked, grouped.
 {
-  echo "# AI Agent 学习笔记"
-  echo
-  echo "AI Agent 架构、CLI、Token 与工具优化、Skill 优化调研的长期笔记。每个文档一页，按目录分组。"
-  echo
-  echo "来源：私有笔记仓库 \`agent-architecture-notes\` 自动同步；站点由 MkDocs Material 构建，GitHub Pages 托管。"
+  printf -- '---\ntitle: "AI Agent 学习笔记"\n---\n\n'
+  echo "AI Agent 架构、CLI、Token 与工具优化、Skill 优化调研的长期笔记。"
   echo
   echo "## 学习笔记"
   echo
-  cd "$TMP"
+  cd "$SRC"
   while IFS= read -r f; do
     rel="${f#./}"
-    case "$rel" in ai-agent-research/*|ai-radar/*|index.md) continue ;; esac
-    echo "- [$(title_of "$rel")]($rel)"
+    case "$rel" in ai-agent-research/*) continue ;; esac
+    slug="${rel%.md}"
+    echo "- [$(title_of "$SRC/$rel")]($slug/)"
   done < <(find . -maxdepth 1 -type f -name '*.md' | sort)
 
   echo
   echo "## AI Agent 优化调研"
   echo
-  for dir in ai-agent-research/*/; do
+  for dir in "$TMP/ai-agent-research"/*/; do
     [ -d "$dir" ] || continue
     slug="$(basename "$dir")"
     echo "### $slug"
     echo
-    if [ -f "$dir/README.md" ]; then
-      echo "- [$(title_of "$dir/README.md")](${dir}README.md)"
-    fi
     while IFS= read -r f; do
-      rel="${f#./}"
-      [ "$rel" = "${dir}README.md" ] && continue
-      echo "- [$(title_of "$rel")]($rel)"
-    done < <(find "$dir" -type f -name '*.md' | sort)
+      rel="${f#$TMP/ai-agent-research/$slug/}"
+      case "$rel" in index.md) page="" ;; *) page="${rel%.md}/" ;; esac
+      echo "- [$(title_of "$f")]($rel/)" | sed "s#]($rel/)#]($slug/$page)#"
+    done < <(find "$dir" -maxdepth 1 -type f -name '*.md' | sort)
+    while IFS= read -r f; do
+      rel="${f#$TMP/ai-agent-research/$slug/}"
+      echo "- [$(title_of "$f")]($slug/${rel%.md}/)"
+    done < <(find "$dir" -mindepth 2 -type f -name '*.md' | sort)
     echo
   done
-
-  echo "## 每日独立产品雷达"
-  echo
-  if [ -f ai-radar/README.md ]; then
-    echo "- [每日全网独立产品雷达（总览）](ai-radar/README.md)"
-  fi
-  for f in ai-radar/[0-9][0-9][0-9][0-9]-[0-9][0-9].md; do
-    [ -f "$f" ] || continue
-    n="$(grep -c '^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] 日报' "$f" || true)"
-    echo "- [$(basename "$f" .md) · $n 天]($f)"
-  done
-  echo
   cd "$REPO"
 } >"$TMP/index.md"
 
