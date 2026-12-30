@@ -5,3 +5,27 @@ import { ClientRouter } from 'astro:transitions';
 
 <Default />
 <ClientRouter />
+
+<script>
+  // Client-side navigation replaces the sidebar DOM; keep its scroll position and
+  // expanded/collapsed groups stable so the left menu never jumps between pages.
+  let saved: { scroll: number; open: boolean[] } | null = null;
+
+  document.addEventListener('astro:before-swap', () => {
+    const sidebar = document.getElementById('starlight__sidebar');
+    if (!sidebar) return;
+    saved = {
+      scroll: sidebar.scrollTop,
+      open: [...sidebar.querySelectorAll('details')].map((d) => d.open),
+    };
+  });
+
+  document.addEventListener('astro:after-swap', () => {
+    const sidebar = document.getElementById('starlight__sidebar');
+    if (!sidebar || !saved) return;
+    sidebar.querySelectorAll('details').forEach((d, i) => {
+      if (i < saved.open.length) d.open = saved.open[i];
+    });
+    sidebar.scrollTop = saved.scroll;
+  });
+</script>
