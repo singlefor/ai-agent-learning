@@ -1,0 +1,49 @@
+site_name: AI Agent 学习笔记
+site_description: AI Agent 架构、CLI、Token 优化、工具与 Skill 优化调研笔记
+site_url: https://singlefor.github.io/ai-agent-learning/
+repo_url: https://github.com/singlefor/ai-agent-learning
+repo_name: singlefor/ai-agent-learning
+edit_uri: ""
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  language: zh
+  features:
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - content.code.copy
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/weather-night
+        name: 深色模式
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: 浅色模式
+
+plugins:
+  - search:
+      lang:
+        - zh
+        - en
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - fenced_code
+  - attr_list
+  - md_in_html
+
+validation:
+  links:
+    absolute_links: ignore
+    unrecognized_links: ignore
+    anchors: ignore
